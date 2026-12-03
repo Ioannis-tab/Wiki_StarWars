@@ -12,7 +12,8 @@ const FOTOS = {
 let personajes = JSON.parse(localStorage.getItem("personajes")) || [];
 let seleccion = JSON.parse(localStorage.getItem("seleccion")) || [];
 let comentarios = JSON.parse(localStorage.getItem("comentarios")) || [];
-let modalCrud;
+let favoritos = JSON.parse(localStorage.getItem("favoritos")) || [];
+let modalCrud, modalWiki;
 
 function verSesion() {
   return JSON.parse(sessionStorage.getItem("sesion"));
@@ -95,6 +96,7 @@ async function cargarSWAPI(forzar) {
           peso: p.mass,
           genero: p.gender,
           nacimiento: p.birth_year,
+          peliculas: p.films || [],
           fotoUrl: "",
           local: false
         };
@@ -134,7 +136,10 @@ function pintarPersonajes() {
     const botones = admin
       ? `<button class="btn btn-sm btn-outline-warning me-1" onclick="editar('${p.id}')">Editar</button>
          <button class="btn btn-sm btn-outline-danger" onclick="eliminar('${p.id}')">Eliminar</button>`
-      : `<button class="btn btn-sm btn-sw-yellow w-100" onclick="agregar('${p.id}')">Seleccionar</button>`;
+      : `<div class="d-flex gap-2">
+           <button class="btn btn-sm btn-outline-warning w-50" onclick="verWiki('${p.id}')">Ver Wiki</button>
+           <button class="btn btn-sm btn-sw-yellow w-50" onclick="agregar('${p.id}')">Seleccionar</button>
+         </div>`;
 
     return `
       <div class="col-sm-6 col-lg-4">
@@ -148,6 +153,66 @@ function pintarPersonajes() {
         </div>
       </div>`;
   }).join("");
+}
+
+function esFavorito(id) {
+  return favoritos.includes(id);
+}
+
+function toggleFavorito(id) {
+  if (esFavorito(id)) {
+    favoritos = favoritos.filter((x) => x !== id);
+  } else {
+    favoritos.push(id);
+  }
+  localStorage.setItem("favoritos", JSON.stringify(favoritos));
+  verWiki(id);
+}
+
+async function verWiki(id) {
+  const p = personajes.find((x) => x.id === id);
+  if (!p) return;
+
+  const fav = esFavorito(p.id);
+
+  document.getElementById("wikiModalTitle").textContent = `Archivo Wiki: ${p.nombre}`;
+  document.getElementById("wikiModalBody").innerHTML = `
+    <img src="${obtenerFoto(p)}" alt="${p.nombre}" class="img-fluid rounded mb-3" style="max-height:220px;width:100%;object-fit:cover">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <span><b>Estado:</b> ${fav ? "En Favoritos ⭐" : "No favorito"}</span>
+      <button class="btn btn-sm ${fav ? "btn-warning" : "btn-outline-warning"}" onclick="toggleFavorito('${p.id}')">
+        ${fav ? "Quitar de Favoritos" : "Agregar a Favoritos"}
+      </button>
+    </div>
+    <p><b>Nombre:</b> ${p.nombre}</p>
+    <p><b>Año de nacimiento:</b> ${p.nacimiento} | <b>Género:</b> ${p.genero}</p>
+    <p><b>Estatura:</b> ${p.altura} cm | <b>Masa:</b> ${p.peso} kg</p>
+    <p class="mb-1"><b>Apariciones en películas (SWAPI):</b></p>
+    <ul id="wikiFilmsList" class="mb-0">
+      <li class="text-muted">Cargando películas...</li>
+    </ul>
+  `;
+  modalWiki.show();
+
+  let titulos = [];
+  if (p.peliculas && p.peliculas.length > 0) {
+    for (const urlFilm of p.peliculas) {
+      try {
+        const r = await fetch(urlFilm);
+        const d = await r.json();
+        titulos.push(d.title);
+      } catch {
+        titulos.push("Episodio SWAPI");
+      }
+    }
+  }
+
+  const listaFilms = document.getElementById("wikiFilmsList");
+  if (listaFilms) {
+    listaFilms.innerHTML = titulos.length
+      ? titulos.map((t) => `<li>${t}</li>`).join("")
+      : "<li>Registro local sin películas en SWAPI</li>";
+  }
 }
 
 function abrirCrear() {
@@ -258,6 +323,7 @@ function borrarComentario(id) {
 
 document.addEventListener("DOMContentLoaded", () => {
   modalCrud = new bootstrap.Modal(document.getElementById("crudModal"));
+  modalWiki = new bootstrap.Modal(document.getElementById("wikiModal"));
   document.getElementById("roleSelect").addEventListener("change", (e) => {
     document.getElementById("tokenGroup").classList.toggle("d-none", e.target.value !== "admin");
   });
