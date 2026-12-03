@@ -1,14 +1,6 @@
 const API = "https://swapi.dev/api/people/";
 const TOKEN_ADMIN = "1234567";
 
-const FOTOS = {
-  "1": "https://upload.wikimedia.org/wikipedia/en/9/9b/Luke_Skywalker.png",
-  "2": "https://upload.wikimedia.org/wikipedia/en/5/5c/C-3PO_droid.png",
-  "3": "https://upload.wikimedia.org/wikipedia/en/3/39/R2-D2_Droid.png",
-  "4": "https://upload.wikimedia.org/wikipedia/en/3/32/Darth_Vader.jpg",
-  "5": "https://upload.wikimedia.org/wikipedia/en/1/1b/Princess_Leia%27s_characteristic_hairstyle.jpg"
-};
-
 let personajes = JSON.parse(localStorage.getItem("personajes")) || [];
 let comentarios = JSON.parse(localStorage.getItem("comentarios")) || [];
 let favoritos = JSON.parse(localStorage.getItem("favoritos")) || [];
@@ -120,8 +112,7 @@ function avatarRespaldo(nombre) {
 
 function obtenerFoto(p) {
   if (p.fotoUrl) return p.fotoUrl;
-  if (FOTOS[p.idNum]) return FOTOS[p.idNum];
-  if (p.idNum) {
+  if (!p.local && p.idNum) {
     return `https://starwars-visualguide.com/assets/img/characters/${p.idNum}.jpg`;
   }
   return avatarRespaldo(p.nombre);
@@ -170,7 +161,7 @@ function pintarPersonajes() {
             src="${obtenerFoto(p)}"
             alt="${p.nombre}"
             class="card-img-top"
-            style="height:220px;object-fit:cover"
+            style="height:220px;object-fit:cover;object-position:top"
             onerror="this.onerror=null; this.src='${respaldo}';"
           >
           <div class="card-body d-flex flex-column">
@@ -198,7 +189,7 @@ async function verWiki(id) {
       src="${obtenerFoto(p)}"
       alt="${p.nombre}"
       class="img-fluid rounded mb-3"
-      style="max-height:220px;width:100%;object-fit:cover"
+      style="max-height:220px;width:100%;object-fit:cover;object-position:top"
       onerror="this.onerror=null; this.src='${respaldo}';"
     >
     <p><b>Nombre:</b> ${p.nombre} ${esFavorito(p.id) ? "❤️" : ""}</p>
