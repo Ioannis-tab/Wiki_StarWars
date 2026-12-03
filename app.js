@@ -66,6 +66,17 @@ function actualizarVista() {
 
   pintarComentarios();
 }
+
+function normalizarFotoAkabab(url) {
+  if (!url || typeof url !== "string") return "";
+  const limpia = url.trim();
+  if (limpia.startsWith("http://") || limpia.startsWith("https://")) return limpia;
+  if (limpia.startsWith("/")) {
+    return "https://akabab.github.io/starwars-api" + limpia;
+  }
+  return "https://akabab.github.io/starwars-api/" + limpia;
+}
+
 async function cargarSWAPI(forzar) {
   if (personajes.length > 0 && !forzar) return pintarPersonajes();
   document.getElementById("loadingSpinner").classList.remove("d-none");
@@ -80,8 +91,9 @@ async function cargarSWAPI(forzar) {
       if (resImg.ok) {
         const listaImg = await resImg.json();
         for (const item of listaImg) {
-          if (item.id && item.image) mapaImagenes[String(item.id)] = item.image;
-          if (item.name && item.image) mapaImagenes[item.name.toLowerCase()] = item.image;
+          const imgNorm = normalizarFotoAkabab(item.image);
+          if (item.id && imgNorm) mapaImagenes[String(item.id)] = imgNorm;
+          if (item.name && imgNorm) mapaImagenes[item.name.toLowerCase()] = imgNorm;
         }
       }
     } catch {
@@ -155,17 +167,8 @@ function imagenSvgPersonaje(p) {
 }
 
 function obtenerUrlImagenReal(p) {
-  if (p.fotoUrl && p.fotoUrl.trim()) return p.fotoUrl.trim();
+  if (p.fotoUrl && p.fotoUrl.trim()) return normalizarFotoAkabab(p.fotoUrl.trim());
   return imagenSvgPersonaje(p);
-}
-
-function slugPersonaje(nombre) {
-  return String(nombre || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 }
 
 function esFavorito(id) {
