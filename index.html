@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wiki_StarWars</title>
+  <title>AW26 - Wiki Galáctica SWAPI</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <style>
     body {
@@ -79,25 +79,12 @@
       color: #f1f5f9;
       border: 1px solid rgba(255, 232, 31, 0.3);
     }
-
-    .table {
-      color: #f1f5f9;
-      --bs-table-bg: #141821;
-      --bs-table-color: #f1f5f9;
-      --bs-table-border-color: #2c3444;
-    }
-
-    @media print {
-      .no-print { display: none !important; }
-      body { background-color: #fff; color: #000; }
-      .table { color: #000; --bs-table-bg: #fff; --bs-table-color: #000; }
-    }
   </style>
 </head>
 <body>
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark no-print">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container">
-      <span class="navbar-brand fw-bold">SWAPI Archivo AW26</span>
+      <span class="navbar-brand fw-bold">SWAPI Wiki AW26</span>
       <div id="sessionBar" class="d-flex align-items-center gap-2 text-white"></div>
     </div>
   </nav>
@@ -135,7 +122,7 @@
 
     <!-- Aplicación principal -->
     <section id="appSection" class="d-none">
-      <div class="card shadow-sm mb-4 no-print">
+      <div class="card shadow-sm mb-4">
         <div class="card-body">
           <div class="row g-3 align-items-end">
             <div class="col-md-5">
@@ -165,15 +152,6 @@
               >
                 + Nuevo Registro
               </button>
-              <button
-                type="button"
-                id="openCartModalBtn"
-                class="btn btn-sw-yellow d-none"
-                data-bs-toggle="modal"
-                data-bs-target="#orderModal"
-              >
-                Mi Selección (<span id="orderCount">0</span>)
-              </button>
             </div>
           </div>
         </div>
@@ -188,7 +166,8 @@
 
       <div id="charactersGrid" class="row g-3"></div>
 
-      <section class="card shadow-sm mt-5 no-print">
+      <!-- Comentarios -->
+      <section class="card shadow-sm mt-5">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h5 mb-0" style="color: #ffe81f;">Comentarios de la Comunidad</h2>
@@ -196,7 +175,7 @@
           </div>
 
           <form id="commentForm" class="mb-4">
-            <label for="commentInput" class="form-label">Escribe un comentario sobre el catálogo</label>
+            <label for="commentInput" class="form-label">Escribe un comentario sobre la wiki</label>
             <div class="input-group">
               <input
                 type="text"
@@ -217,7 +196,7 @@
   </main>
 
   <!-- Modal CRUD (Solo Administrador) -->
-  <div class="modal fade no-print" id="crudModal" tabindex="-1" aria-hidden="true">
+  <div class="modal fade" id="crudModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
       <div class="modal-content">
         <form id="crudForm">
@@ -265,18 +244,16 @@
     </div>
   </div>
 
-  <!-- Modal Selección y Comprobante -->
-  <div class="modal fade" id="orderModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+  <!-- Modal Ficha Wiki (Usuario Final) -->
+  <div class="modal fade" id="wikiModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
       <div class="modal-content">
         <div class="modal-header">
-          <h2 class="modal-title h5" id="orderModalLabel" style="color: #ffe81f;">Selección y Comprobante de Usuario</h2>
-          <button type="button" class="btn-close btn-close-white no-print" data-bs-dismiss="modal"></button>
+          <h2 class="modal-title h5" id="wikiModalTitle" style="color: #ffe81f;">Ficha Wiki</h2>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
-        <div class="modal-body" id="orderModalBody"></div>
-        <div class="modal-footer no-print">
-          <button type="button" id="clearOrderBtn" class="btn btn-outline-danger">Vaciar selección</button>
-          <button type="button" id="printInvoiceBtn" class="btn btn-sw-yellow">Generar / Imprimir Comprobante</button>
+        <div class="modal-body" id="wikiModalBody"></div>
+        <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
         </div>
       </div>
