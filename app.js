@@ -121,10 +121,41 @@ async function cargarSWAPI(forzar) {
   }
 }
 
+function imagenSvgPersonaje(p) {
+  const seguroNombre = String(p.nombre || "Personaje")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+  const seguroSub = String(p.nacimiento || "SWAPI")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#111622"/>
+          <stop offset="100%" stop-color="#1c2333"/>
+        </linearGradient>
+      </defs>
+      <rect width="600" height="360" fill="url(#bg)"/>
+      <circle cx="300" cy="145" r="56" fill="none" stroke="#ffe81f" stroke-opacity="0.35" stroke-width="3"/>
+      <polygon points="300,98 338,168 262,168" fill="none" stroke="#ffe81f" stroke-opacity="0.65" stroke-width="2.5"/>
+      <text x="300" y="245" text-anchor="middle" fill="#ffe81f" font-family="Arial, sans-serif" font-size="28" font-weight="bold">${seguroNombre}</text>
+      <text x="300" y="278" text-anchor="middle" fill="#9aa5b4" font-family="Arial, sans-serif" font-size="16">ARCHIVO GALÁCTICO • ${seguroSub}</text>
+    </svg>
+  `.trim();
+
+  return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+}
+
 function obtenerUrlImagenReal(p) {
   if (p.fotoUrl && p.fotoUrl.trim()) return p.fotoUrl.trim();
   return imagenSvgPersonaje(p);
 }
+
 function slugPersonaje(nombre) {
   return String(nombre || "")
     .toLowerCase()
