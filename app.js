@@ -12,7 +12,7 @@ function verSesion() {
 
 function esAdmin() {
   const s = verSesion();
-  return s && s.rol === "admin" && s.token === TOKEN_ADMIN;
+  return Boolean(s && s.rol === "admin" && s.token === TOKEN_ADMIN);
 }
 
 function login(e) {
@@ -45,7 +45,7 @@ function logout() {
 
 function actualizarVista() {
   const s = verSesion();
-  document.getElementById("loginSection").classList.toggle("d-none", !!s);
+  document.getElementById("loginSection").classList.toggle("d-none", !s);
   document.getElementById("appSection").classList.toggle("d-none", !s);
   document.getElementById("sessionBar").innerHTML = s
     ? `<span>Hola, <b style="color:#ffe81f">${s.usuario}</b></span> <button class="btn btn-outline-warning btn-sm" onclick="logout()">Salir</button>`
@@ -106,16 +106,59 @@ async function cargarSWAPI(forzar) {
   }
 }
 
-function avatarRespaldo(nombre) {
-  return `https://ui-avatars.com/api/?name=${encodeURIComponent(nombre)}&background=141821&color=ffe81f&size=400`;
+function imagenSvgPersonaje(p) {
+  const seguroNombre = String(p.nombre || "Personaje")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+  const seguroSub = String(p.nacimiento || "SWAPI")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#111622"/>
+          <stop offset="100%" stop-color="#1c2333"/>
+        </linearGradient>
+      </defs>
+      <rect width="600" height="360" fill="url(#bg)"/>
+      <circle cx="300" cy="145" r="56" fill="none" stroke="#ffe81f" stroke-opacity="0.35" stroke-width="3"/>
+      <polygon points="300,98 338,168 262,168" fill="none" stroke="#ffe81f" stroke-opacity="0.65" stroke-width="2.5"/>
+      <text x="300" y="245" text-anchor="middle" fill="#ffe81f" font-family="Arial, sans-serif" font-size="28" font-weight="bold">${seguroNombre}</text>
+      <text x="300" y="278" text-anchor="middle" fill="#9aa5b4" font-family="Arial, sans-serif" font-size="16">ARCHIVO GALÁCTICO • ${seguroSub}</text>
+    </svg>
+  `.trim();
+
+  return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
 }
 
 function obtenerFoto(p) {
-  if (p.fotoUrl) return p.fotoUrl;
+  if (p.fotoUrl && p.fotoUrl.trim()) return p.fotoUrl.trim();
   if (!p.local && p.idNum) {
-    return `https://starwars-visualguide.com/assets/img/characters/${p.idNum}.jpg`;
+    return `https://raw.githubusercontent.com/akabab/starwars-api/master/api/id/${p.idNum}.json`;
   }
-  return avatarRespaldo(p.nombre);
+  return imagenSvgPersonaje(p);
+}
+
+function obtenerUrlImagenReal(p) {
+  if (p.fotoUrl && p.fotoUrl.trim()) return p.fotoUrl.trim();
+  if (!p.local && p.idNum) {
+    return `https://raw.githubusercontent.com/akabab/starwars-api/master/api/images/${slugPersonaje(p.nombre)}.jpg`;
+  }
+  return imagenSvgPersonaje(p);
+}
+
+function slugPersonaje(nombre) {
+  return String(nombre || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 function esFavorito(id) {
@@ -123,6 +166,7 @@ function esFavorito(id) {
 }
 
 function toggleFavorito(id) {
+  if (esAdmin()) return;
   if (esFavorito(id)) {
     favoritos = favoritos.filter((x) => x !== id);
   } else {
@@ -144,7 +188,8 @@ function pintarPersonajes() {
   document.getElementById("charactersGrid").innerHTML = lista.map((p) => {
     const fav = esFavorito(p.id);
     const corazon = fav ? "❤️" : "🤍";
-    const respaldo = avatarRespaldo(p.nombre);
+    const imgSrc = obtenerUrlImagenReal(p);
+    const fallbackSrc = imagenSvgPersonaje(p);
 
     const botones = admin
       ? `<button class="btn btn-sm btn-outline-warning me-1" onclick="editar('${p.id}')">Editar</button>
@@ -158,11 +203,11 @@ function pintarPersonajes() {
       <div class="col-sm-6 col-lg-4">
         <div class="card card-character h-100">
           <img
-            src="${obtenerFoto(p)}"
+            src="${imgSrc}"
             alt="${p.nombre}"
             class="card-img-top"
             style="height:220px;object-fit:cover;object-position:top"
-            onerror="this.onerror=null; this.src='${respaldo}';"
+            onerror="this.onerror=null; this.src='${fallbackSrc}';"
           >
           <div class="card-body d-flex flex-column">
             <div class="d-flex justify-content-between align-items-start">
@@ -181,16 +226,17 @@ async function verWiki(id) {
   const p = personajes.find((x) => x.id === id);
   if (!p || !modalWiki) return;
 
-  const respaldo = avatarRespaldo(p.nombre);
+  const imgSrc = obtenerUrlImagenReal(p);
+  const fallbackSrc = imagenSvgPersonaje(p);
 
   document.getElementById("wikiModalTitle").textContent = `Archivo Wiki: ${p.nombre}`;
   document.getElementById("wikiModalBody").innerHTML = `
     <img
-      src="${obtenerFoto(p)}"
+      src="${imgSrc}"
       alt="${p.nombre}"
       class="img-fluid rounded mb-3"
       style="max-height:220px;width:100%;object-fit:cover;object-position:top"
-      onerror="this.onerror=null; this.src='${respaldo}';"
+      onerror="this.onerror=null; this.src='${fallbackSrc}';"
     >
     <p><b>Nombre:</b> ${p.nombre} ${esFavorito(p.id) ? "❤️" : ""}</p>
     <p><b>Año de nacimiento:</b> ${p.nacimiento} | <b>Género:</b> ${p.genero}</p>
