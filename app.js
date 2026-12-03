@@ -10,7 +10,6 @@ const FOTOS = {
 };
 
 let personajes = JSON.parse(localStorage.getItem("personajes")) || [];
-let seleccion = JSON.parse(localStorage.getItem("seleccion")) || [];
 let comentarios = JSON.parse(localStorage.getItem("comentarios")) || [];
 let favoritos = JSON.parse(localStorage.getItem("favoritos")) || [];
 let modalCrud, modalWiki;
@@ -64,14 +63,12 @@ function actualizarVista() {
 
   const admin = esAdmin();
   document.getElementById("openCreateModalBtn").classList.toggle("d-none", !admin);
-  document.getElementById("openCartModalBtn").classList.toggle("d-none", admin);
   document.getElementById("commentForm").classList.toggle("d-none", admin);
 
   if (personajes.length === 0) cargarSWAPI(false);
   else pintarPersonajes();
 
   pintarComentarios();
-  actualizarContador();
 }
 
 async function cargarSWAPI(forzar) {
@@ -154,8 +151,8 @@ function pintarPersonajes() {
       ? `<button class="btn btn-sm btn-outline-warning me-1" onclick="editar('${p.id}')">Editar</button>
          <button class="btn btn-sm btn-outline-danger" onclick="eliminar('${p.id}')">Eliminar</button>`
       : `<div class="d-flex gap-2">
-           <button class="btn btn-sm btn-outline-warning" onclick="verWiki('${p.id}')">Wiki</button>
-           <button class="btn btn-sm btn-sw-yellow flex-grow-1" onclick="agregar('${p.id}')">${corazon} Seleccionar</button>
+           <button class="btn btn-sm btn-outline-warning flex-grow-1" onclick="verWiki('${p.id}')">Ver Wiki</button>
+           <button class="btn btn-sm btn-sw-yellow" onclick="toggleFavorito('${p.id}')">${corazon} Favorito</button>
          </div>`;
 
     return `
@@ -165,7 +162,7 @@ function pintarPersonajes() {
           <div class="card-body d-flex flex-column">
             <div class="d-flex justify-content-between align-items-start">
               <h2 class="h5 mb-1" style="color:#ffe81f">${p.nombre}</h2>
-              ${!admin ? `<button class="btn btn-sm p-0 border-0 fs-5" onclick="toggleFavorito('${p.id}')" title="Favorito">${corazon}</button>` : ""}
+              ${!admin ? `<span class="fs-5">${corazon}</span>` : ""}
             </div>
             <p class="small text-muted mb-auto">Altura: ${p.altura} cm | Peso: ${p.peso} kg<br>Género: ${p.genero} | Nac.: ${p.nacimiento}</p>
             <div class="mt-3">${botones}</div>
@@ -265,36 +262,6 @@ function eliminar(id) {
   pintarPersonajes();
 }
 
-function agregar(id) {
-  const p = personajes.find((x) => x.id === id);
-  if (!p) return;
-
-  seleccion.push({ nombre: p.nombre, genero: p.genero });
-  localStorage.setItem("seleccion", JSON.stringify(seleccion));
-  actualizarContador();
-
-  if (!esFavorito(id)) {
-    favoritos.push(id);
-    localStorage.setItem("favoritos", JSON.stringify(favoritos));
-    pintarPersonajes();
-  }
-}
-
-function actualizarContador() {
-  document.getElementById("orderCount").textContent = seleccion.length;
-}
-
-function verComprobante() {
-  const s = verSesion();
-  if (!seleccion.length) {
-    return (document.getElementById("orderModalBody").innerHTML = "<p>Sin selección.</p>");
-  }
-  const filas = seleccion.map((x, i) => `<tr><td>${i + 1}</td><td>${x.nombre}</td><td>${x.genero}</td></tr>`).join("");
-  document.getElementById("orderModalBody").innerHTML = `
-    <p><b>Usuario:</b> ${s.usuario} | <b>Total:</b> ${seleccion.length}</p>
-    <table class="table table-bordered"><thead><tr><th>#</th><th>Nombre</th><th>Género</th></tr></thead><tbody>${filas}</tbody></table>`;
-}
-
 function comentar(e) {
   e.preventDefault();
   if (verSesion()?.rol !== "user") return;
@@ -335,17 +302,9 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("loginForm").addEventListener("submit", login);
   document.getElementById("refreshApiBtn").addEventListener("click", () => cargarSWAPI(true));
   document.getElementById("openCreateModalBtn").addEventListener("click", abrirCrear);
-  document.getElementById("openCartModalBtn").addEventListener("click", verComprobante);
   document.getElementById("searchInput").addEventListener("input", pintarPersonajes);
   document.getElementById("genderFilter").addEventListener("change", pintarPersonajes);
   document.getElementById("crudForm").addEventListener("submit", guardarCrud);
   document.getElementById("commentForm").addEventListener("submit", comentar);
-  document.getElementById("clearOrderBtn").addEventListener("click", () => {
-    seleccion = [];
-    localStorage.setItem("seleccion", "[]");
-    actualizarContador();
-    verComprobante();
-  });
-  document.getElementById("printInvoiceBtn").addEventListener("click", () => window.print());
   actualizarVista();
 });
