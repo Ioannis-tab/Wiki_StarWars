@@ -123,38 +123,6 @@ function obtenerFoto(p) {
   return `https://ui-avatars.com/api/?name=${encodeURIComponent(p.nombre)}&background=141821&color=ffe81f`;
 }
 
-function pintarPersonajes() {
-  const buscar = document.getElementById("searchInput").value.toLowerCase();
-  const genero = document.getElementById("genderFilter").value;
-  const admin = esAdmin();
-
-  const lista = personajes.filter((p) =>
-    p.nombre.toLowerCase().includes(buscar) && (genero === "all" || p.genero === genero)
-  );
-
-  document.getElementById("charactersGrid").innerHTML = lista.map((p) => {
-    const botones = admin
-      ? `<button class="btn btn-sm btn-outline-warning me-1" onclick="editar('${p.id}')">Editar</button>
-         <button class="btn btn-sm btn-outline-danger" onclick="eliminar('${p.id}')">Eliminar</button>`
-      : `<div class="d-flex gap-2">
-           <button class="btn btn-sm btn-outline-warning w-50" onclick="verWiki('${p.id}')">Ver Wiki</button>
-           <button class="btn btn-sm btn-sw-yellow w-50" onclick="agregar('${p.id}')">Seleccionar</button>
-         </div>`;
-
-    return `
-      <div class="col-sm-6 col-lg-4">
-        <div class="card card-character h-100">
-          <img src="${obtenerFoto(p)}" alt="${p.nombre}" class="card-img-top" style="height:220px;object-fit:cover">
-          <div class="card-body d-flex flex-column">
-            <h2 class="h5" style="color:#ffe81f">${p.nombre}</h2>
-            <p class="small text-muted mb-auto">Altura: ${p.altura} cm | Peso: ${p.peso} kg<br>Género: ${p.genero} | Nac.: ${p.nacimiento}</p>
-            <div class="mt-3">${botones}</div>
-          </div>
-        </div>
-      </div>`;
-  }).join("");
-}
-
 function esFavorito(id) {
   return favoritos.includes(id);
 }
@@ -166,31 +134,59 @@ function toggleFavorito(id) {
     favoritos.push(id);
   }
   localStorage.setItem("favoritos", JSON.stringify(favoritos));
-  verWiki(id);
+  pintarPersonajes();
+}
+
+function pintarPersonajes() {
+  const buscar = document.getElementById("searchInput").value.toLowerCase();
+  const genero = document.getElementById("genderFilter").value;
+  const admin = esAdmin();
+
+  const lista = personajes.filter((p) =>
+    p.nombre.toLowerCase().includes(buscar) && (genero === "all" || p.genero === genero)
+  );
+
+  document.getElementById("charactersGrid").innerHTML = lista.map((p) => {
+    const fav = esFavorito(p.id);
+    const corazon = fav ? "❤️" : "🤍";
+
+    const botones = admin
+      ? `<button class="btn btn-sm btn-outline-warning me-1" onclick="editar('${p.id}')">Editar</button>
+         <button class="btn btn-sm btn-outline-danger" onclick="eliminar('${p.id}')">Eliminar</button>`
+      : `<div class="d-flex gap-2">
+           <button class="btn btn-sm btn-outline-warning" onclick="verWiki('${p.id}')">Wiki</button>
+           <button class="btn btn-sm btn-sw-yellow flex-grow-1" onclick="agregar('${p.id}')">${corazon} Seleccionar</button>
+         </div>`;
+
+    return `
+      <div class="col-sm-6 col-lg-4">
+        <div class="card card-character h-100">
+          <img src="${obtenerFoto(p)}" alt="${p.nombre}" class="card-img-top" style="height:220px;object-fit:cover">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start">
+              <h2 class="h5 mb-1" style="color:#ffe81f">${p.nombre}</h2>
+              ${!admin ? `<button class="btn btn-sm p-0 border-0 fs-5" onclick="toggleFavorito('${p.id}')" title="Favorito">${corazon}</button>` : ""}
+            </div>
+            <p class="small text-muted mb-auto">Altura: ${p.altura} cm | Peso: ${p.peso} kg<br>Género: ${p.genero} | Nac.: ${p.nacimiento}</p>
+            <div class="mt-3">${botones}</div>
+          </div>
+        </div>
+      </div>`;
+  }).join("");
 }
 
 async function verWiki(id) {
   const p = personajes.find((x) => x.id === id);
-  if (!p) return;
-
-  const fav = esFavorito(p.id);
+  if (!p || !modalWiki) return;
 
   document.getElementById("wikiModalTitle").textContent = `Archivo Wiki: ${p.nombre}`;
   document.getElementById("wikiModalBody").innerHTML = `
     <img src="${obtenerFoto(p)}" alt="${p.nombre}" class="img-fluid rounded mb-3" style="max-height:220px;width:100%;object-fit:cover">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <span><b>Estado:</b> ${fav ? "En Favoritos ⭐" : "No favorito"}</span>
-      <button class="btn btn-sm ${fav ? "btn-warning" : "btn-outline-warning"}" onclick="toggleFavorito('${p.id}')">
-        ${fav ? "Quitar de Favoritos" : "Agregar a Favoritos"}
-      </button>
-    </div>
-    <p><b>Nombre:</b> ${p.nombre}</p>
+    <p><b>Nombre:</b> ${p.nombre} ${esFavorito(p.id) ? "❤️" : ""}</p>
     <p><b>Año de nacimiento:</b> ${p.nacimiento} | <b>Género:</b> ${p.genero}</p>
     <p><b>Estatura:</b> ${p.altura} cm | <b>Masa:</b> ${p.peso} kg</p>
     <p class="mb-1"><b>Apariciones en películas (SWAPI):</b></p>
-    <ul id="wikiFilmsList" class="mb-0">
-      <li class="text-muted">Cargando películas...</li>
-    </ul>
+    <ul id="wikiFilmsList" class="mb-0"><li class="text-muted">Cargando películas...</li></ul>
   `;
   modalWiki.show();
 
@@ -272,9 +268,16 @@ function eliminar(id) {
 function agregar(id) {
   const p = personajes.find((x) => x.id === id);
   if (!p) return;
+
   seleccion.push({ nombre: p.nombre, genero: p.genero });
   localStorage.setItem("seleccion", JSON.stringify(seleccion));
   actualizarContador();
+
+  if (!esFavorito(id)) {
+    favoritos.push(id);
+    localStorage.setItem("favoritos", JSON.stringify(favoritos));
+    pintarPersonajes();
+  }
 }
 
 function actualizarContador() {
@@ -323,7 +326,9 @@ function borrarComentario(id) {
 
 document.addEventListener("DOMContentLoaded", () => {
   modalCrud = new bootstrap.Modal(document.getElementById("crudModal"));
-  modalWiki = new bootstrap.Modal(document.getElementById("wikiModal"));
+  const wikiEl = document.getElementById("wikiModal");
+  if (wikiEl) modalWiki = new bootstrap.Modal(wikiEl);
+
   document.getElementById("roleSelect").addEventListener("change", (e) => {
     document.getElementById("tokenGroup").classList.toggle("d-none", e.target.value !== "admin");
   });
