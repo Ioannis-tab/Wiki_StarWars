@@ -1,0 +1,272 @@
+const API = "https://swapi.dev/api/people/";
+const TOKEN_ADMIN = "1234567";
+
+const FOTOS = {
+  "1": "https://upload.wikimedia.org/wikipedia/en/9/9b/Luke_Skywalker.png",
+  "2": "https://upload.wikimedia.org/wikipedia/en/5/5c/C-3PO_droid.png",
+  "3": "https://upload.wikimedia.org/wikipedia/en/3/39/R2-D2_Droid.png",
+  "4": "https://upload.wikimedia.org/wikipedia/en/3/32/Darth_Vader.jpg",
+  "5": "https://upload.wikimedia.org/wikipedia/en/1/1b/Princess_Leia%27s_characteristic_hairstyle.jpg"
+};
+
+let personajes = JSON.parse(localStorage.getItem("personajes")) || [];
+let seleccion = JSON.parse(localStorage.getItem("seleccion")) || [];
+let comentarios = JSON.parse(localStorage.getItem("comentarios")) || [];
+let modalCrud;
+
+function verSesion() {
+  return JSON.parse(sessionStorage.getItem("sesion"));
+}
+
+function esAdmin() {
+  const s = verSesion();
+  return s && s.rol === "admin" && s.token === TOKEN_ADMIN;
+}
+
+function login(e) {
+  e.preventDefault();
+  const usuario = document.getElementById("usernameInput").value.trim();
+  const rol = document.getElementById("roleSelect").value;
+  const token = document.getElementById("adminTokenInput").value;
+  const error = document.getElementById("loginError");
+
+  error.classList.add("d-none");
+  if (!usuario) {
+    error.textContent = "Escribe un usuario.";
+    return error.classList.remove("d-none");
+  }
+  if (rol === "admin" && token !== TOKEN_ADMIN) {
+    error.textContent = "Token incorrecto (usa 1234567).";
+    return error.classList.remove("d-none");
+  }
+
+  sessionStorage.setItem("sesion", JSON.stringify({ usuario, rol, token }));
+  document.getElementById("loginForm").reset();
+  document.getElementById("tokenGroup").classList.add("d-none");
+  actualizarVista();
+}
+
+function logout() {
+  sessionStorage.removeItem("sesion");
+  actualizarVista();
+}
+
+function actualizarVista() {
+  const s = verSesion();
+  document.getElementById("loginSection").classList.toggle("d-none", !!s);
+  document.getElementById("appSection").classList.toggle("d-none", !s);
+  document.getElementById("sessionBar").innerHTML = s
+    ? `<span>Hola, <b style="color:#ffe81f">${s.usuario}</b></span> <button class="btn btn-outline-warning btn-sm" onclick="logout()">Salir</button>`
+    : `<span class="badge bg-secondary">Sin sesión</span>`;
+
+  if (!s) return;
+
+  const admin = esAdmin();
+  document.getElementById("openCreateModalBtn").classList.toggle("d-none", !admin);
+  document.getElementById("openCartModalBtn").classList.toggle("d-none", admin);
+  document.getElementById("commentForm").classList.toggle("d-none", admin);
+
+  if (personajes.length === 0) cargarSWAPI(false);
+  else pintarPersonajes();
+
+  pintarComentarios();
+  actualizarContador();
+}
+
+async function cargarSWAPI(forzar) {
+  if (personajes.length > 0 && !forzar) return pintarPersonajes();
+  document.getElementById("loadingSpinner").classList.remove("d-none");
+
+  try {
+    const res = await fetch(API);
+    const data = await res.json();
+    const locales = personajes.filter((p) => p.local);
+
+    const apiLista = data.results.map((p, i) => {
+      const idNum = p.url.match(/\/people\/(\d+)\//)?.[1] || (i + 1);
+      return {
+        id: "api-" + idNum,
+        idNum,
+        nombre: p.name,
+        altura: p.height,
+        peso: p.mass,
+        genero: p.gender,
+        nacimiento: p.birth_year,
+        fotoUrl: "",
+        local: false
+      };
+    });
+
+    personajes = [...locales, ...apiLista];
+    localStorage.setItem("personajes", JSON.stringify(personajes));
+    pintarPersonajes();
+  } catch {
+    alert("No se pudo cargar la API.");
+  } finally {
+    document.getElementById("loadingSpinner").classList.add("d-none");
+  }
+}
+
+function obtenerFoto(p) {
+  if (p.fotoUrl) return p.fotoUrl;
+  if (FOTOS[p.idNum]) return FOTOS[p.idNum];
+  return `https://ui-avatars.com/api/?name=${encodeURIComponent(p.nombre)}&background=141821&color=ffe81f`;
+}
+
+function pintarPersonajes() {
+  const buscar = document.getElementById("searchInput").value.toLowerCase();
+  const genero = document.getElementById("genderFilter").value;
+  const admin = esAdmin();
+
+  const lista = personajes.filter((p) =>
+    p.nombre.toLowerCase().includes(buscar) && (genero === "all" || p.genero === genero)
+  );
+
+  document.getElementById("charactersGrid").innerHTML = lista.map((p) => {
+    const botones = admin
+      ? `<button class="btn btn-sm btn-outline-warning me-1" onclick="editar('${p.id}')">Editar</button>
+         <button class="btn btn-sm btn-outline-danger" onclick="eliminar('${p.id}')">Eliminar</button>`
+      : `<button class="btn btn-sm btn-sw-yellow w-100" onclick="agregar('${p.id}')">Seleccionar</button>`;
+
+    return `
+      <div class="col-sm-6 col-lg-4">
+        <div class="card card-character h-100">
+          <img src="${obtenerFoto(p)}" alt="${p.nombre}" class="card-img-top" style="height:220px;object-fit:cover">
+          <div class="card-body d-flex flex-column">
+            <h2 class="h5" style="color:#ffe81f">${p.nombre}</h2>
+            <p class="small text-muted mb-auto">Altura: ${p.altura} cm | Peso: ${p.peso} kg<br>Género: ${p.genero} | Nac.: ${p.nacimiento}</p>
+            <div class="mt-3">${botones}</div>
+          </div>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function abrirCrear() {
+  if (!esAdmin()) return;
+  document.getElementById("crudModalLabel").textContent = "Nuevo Personaje";
+  document.getElementById("editIdInput").value = "";
+  document.getElementById("crudForm").reset();
+}
+
+function editar(id) {
+  if (!esAdmin()) return;
+  const p = personajes.find((x) => x.id === id);
+  if (!p) return;
+  document.getElementById("crudModalLabel").textContent = "Editar Personaje";
+  document.getElementById("editIdInput").value = p.id;
+  document.getElementById("charNameInput").value = p.nombre;
+  document.getElementById("charHeightInput").value = p.altura;
+  document.getElementById("charMassInput").value = p.peso;
+  document.getElementById("charGenderInput").value = p.genero;
+  document.getElementById("charBirthInput").value = p.nacimiento;
+  document.getElementById("charImageInput").value = p.fotoUrl || "";
+  modalCrud.show();
+}
+
+function guardarCrud(e) {
+  e.preventDefault();
+  if (!esAdmin()) return;
+
+  const id = document.getElementById("editIdInput").value;
+  const datos = {
+    nombre: document.getElementById("charNameInput").value.trim(),
+    altura: document.getElementById("charHeightInput").value.trim(),
+    peso: document.getElementById("charMassInput").value.trim(),
+    genero: document.getElementById("charGenderInput").value.trim(),
+    nacimiento: document.getElementById("charBirthInput").value.trim(),
+    fotoUrl: document.getElementById("charImageInput").value.trim()
+  };
+
+  if (id) {
+    personajes = personajes.map((p) => (p.id === id ? { ...p, ...datos } : p));
+  } else {
+    personajes.unshift({ id: "loc-" + Date.now(), ...datos, local: true });
+  }
+
+  localStorage.setItem("personajes", JSON.stringify(personajes));
+  pintarPersonajes();
+  modalCrud.hide();
+}
+
+function eliminar(id) {
+  if (!esAdmin()) return;
+  personajes = personajes.filter((p) => p.id !== id);
+  localStorage.setItem("personajes", JSON.stringify(personajes));
+  pintarPersonajes();
+}
+
+function agregar(id) {
+  const p = personajes.find((x) => x.id === id);
+  if (!p) return;
+  seleccion.push({ nombre: p.nombre, genero: p.genero });
+  localStorage.setItem("seleccion", JSON.stringify(seleccion));
+  actualizarContador();
+}
+
+function actualizarContador() {
+  document.getElementById("orderCount").textContent = seleccion.length;
+}
+
+function verComprobante() {
+  const s = verSesion();
+  if (!seleccion.length) {
+    return (document.getElementById("orderModalBody").innerHTML = "<p>Sin selección.</p>");
+  }
+  const filas = seleccion.map((x, i) => `<tr><td>${i + 1}</td><td>${x.nombre}</td><td>${x.genero}</td></tr>`).join("");
+  document.getElementById("orderModalBody").innerHTML = `
+    <p><b>Usuario:</b> ${s.usuario} | <b>Total:</b> ${seleccion.length}</p>
+    <table class="table table-bordered"><thead><tr><th>#</th><th>Nombre</th><th>Género</th></tr></thead><tbody>${filas}</tbody></table>`;
+}
+
+function comentar(e) {
+  e.preventDefault();
+  if (verSesion()?.rol !== "user") return;
+  const input = document.getElementById("commentInput");
+  comentarios.unshift({ id: Date.now(), autor: verSesion().usuario, texto: input.value.trim() });
+  localStorage.setItem("comentarios", JSON.stringify(comentarios));
+  input.value = "";
+  pintarComentarios();
+}
+
+function pintarComentarios() {
+  const admin = esAdmin();
+  document.getElementById("commentsCount").textContent = comentarios.length;
+  document.getElementById("commentsList").innerHTML = comentarios.length
+    ? comentarios.map((c) => `
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+          <div><b style="color:#ffe81f">${c.autor}</b>: ${c.texto}</div>
+          ${admin ? `<button class="btn btn-sm btn-outline-danger" onclick="borrarComentario(${c.id})">Eliminar</button>` : ""}
+        </div>`).join("")
+    : `<div class="list-group-item text-muted">Sin comentarios.</div>`;
+}
+
+function borrarComentario(id) {
+  if (!esAdmin()) return;
+  comentarios = comentarios.filter((c) => c.id !== id);
+  localStorage.setItem("comentarios", JSON.stringify(comentarios));
+  pintarComentarios();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  modalCrud = new bootstrap.Modal(document.getElementById("crudModal"));
+  document.getElementById("roleSelect").addEventListener("change", (e) => {
+    document.getElementById("tokenGroup").classList.toggle("d-none", e.target.value !== "admin");
+  });
+  document.getElementById("loginForm").addEventListener("submit", login);
+  document.getElementById("refreshApiBtn").addEventListener("click", () => cargarSWAPI(true));
+  document.getElementById("openCreateModalBtn").addEventListener("click", abrirCrear);
+  document.getElementById("openCartModalBtn").addEventListener("click", verComprobante);
+  document.getElementById("searchInput").addEventListener("input", pintarPersonajes);
+  document.getElementById("genderFilter").addEventListener("change", pintarPersonajes);
+  document.getElementById("crudForm").addEventListener("submit", guardarCrud);
+  document.getElementById("commentForm").addEventListener("submit", comentar);
+  document.getElementById("clearOrderBtn").addEventListener("click", () => {
+    seleccion = [];
+    localStorage.setItem("seleccion", "[]");
+    actualizarContador();
+    verComprobante();
+  });
+  document.getElementById("printInvoiceBtn").addEventListener("click", () => window.print());
+  actualizarVista();
+});
