@@ -78,30 +78,38 @@ async function cargarSWAPI(forzar) {
   document.getElementById("loadingSpinner").classList.remove("d-none");
 
   try {
-    const res = await fetch(API);
-    const data = await res.json();
+    let url = API;
+    let todosApi = [];
+
+    while (url) {
+      const res = await fetch(url);
+      const data = await res.json();
+
+      const paginaLista = data.results.map((p) => {
+        const idNum = p.url.match(/\/people\/(\d+)\//)?.[1] || "";
+        return {
+          id: "api-" + idNum,
+          idNum,
+          nombre: p.name,
+          altura: p.height,
+          peso: p.mass,
+          genero: p.gender,
+          nacimiento: p.birth_year,
+          fotoUrl: "",
+          local: false
+        };
+      });
+
+      todosApi = [...todosApi, ...paginaLista];
+      url = data.next;
+    }
+
     const locales = personajes.filter((p) => p.local);
-
-    const apiLista = data.results.map((p, i) => {
-      const idNum = p.url.match(/\/people\/(\d+)\//)?.[1] || (i + 1);
-      return {
-        id: "api-" + idNum,
-        idNum,
-        nombre: p.name,
-        altura: p.height,
-        peso: p.mass,
-        genero: p.gender,
-        nacimiento: p.birth_year,
-        fotoUrl: "",
-        local: false
-      };
-    });
-
-    personajes = [...locales, ...apiLista];
+    personajes = [...locales, ...todosApi];
     localStorage.setItem("personajes", JSON.stringify(personajes));
     pintarPersonajes();
   } catch {
-    alert("No se pudo cargar la API.");
+    alert("No se pudo cargar toda la API.");
   } finally {
     document.getElementById("loadingSpinner").classList.add("d-none");
   }
