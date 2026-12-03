@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AW26 - Catálogo Galáctico SWAPI</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background-color: #0b0d12;
+      color: #f1f5f9;
+    }
+
+    .navbar {
+      background-color: #050608 !important;
+      border-bottom: 1px solid rgba(255, 232, 31, 0.35);
+    }
+
+    .navbar-brand {
+      color: #ffe81f !important;
+      letter-spacing: 0.06em;
+    }
+
+    .card {
+      background-color: #141821;
+      color: #f1f5f9;
+      border: 1px solid rgba(255, 232, 31, 0.22);
+    }
+
+    .card-character {
+      transition: transform 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    }
+
+    .card-character:hover {
+      transform: translateY(-3px);
+      border-color: #ffe81f;
+      box-shadow: 0 0 16px rgba(255, 232, 31, 0.18) !important;
+    }
+
+    .text-muted {
+      color: #9aa5b4 !important;
+    }
+
+    .btn-sw-yellow {
+      background-color: #ffe81f;
+      color: #0b0d12;
+      border: none;
+      font-weight: 600;
+    }
+
+    .btn-sw-yellow:hover {
+      background-color: #ebd300;
+      color: #0b0d12;
+    }
+
+    .form-control,
+    .form-select {
+      background-color: #0d1017;
+      color: #f1f5f9;
+      border-color: #2c3444;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+      background-color: #0d1017;
+      color: #f1f5f9;
+      border-color: #ffe81f;
+      box-shadow: 0 0 0 0.2rem rgba(255, 232, 31, 0.25);
+    }
+
+    .list-group-item {
+      background-color: #141821;
+      color: #f1f5f9;
+      border-color: #262d3d;
+    }
+
+    .modal-content {
+      background-color: #141821;
+      color: #f1f5f9;
+      border: 1px solid rgba(255, 232, 31, 0.3);
+    }
+
+    .table {
+      color: #f1f5f9;
+      --bs-table-bg: #141821;
+      --bs-table-color: #f1f5f9;
+      --bs-table-border-color: #2c3444;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background-color: #fff; color: #000; }
+      .table { color: #000; --bs-table-bg: #fff; --bs-table-color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="visually-hidden-focusable btn btn-sw-yellow m-2">Saltar al contenido principal</a>
+
+  <!-- Barra de navegación -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark no-print" aria-label="Navegación principal">
+    <div class="container">
+      <span class="navbar-brand fw-bold">SWAPI Archivo AW26</span>
+      <div id="sessionBar" class="d-flex align-items-center gap-2 text-white"></div>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container my-4">
+    <!-- Panel de inicio de sesión (sessionStorage) -->
+    <section id="loginSection" class="row justify-content-center" aria-labelledby="loginTitle">
+      <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+          <div class="card-body p-4">
+            <h1 id="loginTitle" class="h4 mb-3 text-center" style="color: #ffe81f;">Iniciar Sesión</h1>
+            <p class="text-muted small text-center">
+              Ingresa tu usuario y selecciona tu rol para acceder al archivo galáctico.
+            </p>
+            <div id="loginError" class="alert alert-danger py-2 small d-none" role="alert"></div>
+            <form id="loginForm" novalidate>
+              <div class="mb-3">
+                <label for="usernameInput" class="form-label">Usuario</label>
+                <input type="text" id="usernameInput" class="form-control" placeholder="Ej. jedi_user" required />
+              </div>
+              <div class="mb-3">
+                <label for="roleSelect" class="form-label">Rol</label>
+                <select id="roleSelect" class="form-select" aria-label="Seleccionar rol de acceso">
+                  <option value="user">Usuario Final</option>
+                  <option value="admin">Administrador</option>
+                </select>
+              </div>
+              <div class="mb-3 d-none" id="tokenGroup">
+                <label for="adminTokenInput" class="form-label">Token / Contraseña de Administrador</label>
+                <input
+                  type="password"
+                  id="adminTokenInput"
+                  class="form-control"
+                  placeholder="Ingresa el token de acceso"
+                />
+              </div>
+              <button type="submit" class="btn btn-sw-yellow w-100">Entrar al sistema</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Aplicación principal -->
+    <section id="appSection" class="d-none" aria-label="Gestión y consulta de personajes">
+      <div id="alertContainer" class="no-print" role="status" aria-live="polite"></div>
+
+      <!-- Controles de búsqueda y acciones de rol -->
+      <div class="card shadow-sm mb-4 no-print">
+        <div class="card-body">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+              <label for="searchInput" class="form-label">Buscar personaje por nombre</label>
+              <input
+                type="search"
+                id="searchInput"
+                class="form-control"
+                placeholder="Ej. Luke Skywalker, Leia..."
+              />
+            </div>
+            <div class="col-md-3">
+              <label for="genderFilter" class="form-label">Filtrar por género</label>
+              <select id="genderFilter" class="form-select">
+                <option value="all">Todos</option>
+                <option value="male">male</option>
+                <option value="female">female</option>
+                <option value="n/a">n/a</option>
+                <option value="unknown">unknown</option>
+              </select>
+            </div>
+            <div class="col-md-4 d-flex flex-wrap gap-2 justify-content-md-end">
+              <button type="button" id="refreshApiBtn" class="btn btn-outline-warning">
+                Recargar SWAPI
+              </button>
+              <button
+                type="button"
+                id="openCreateModalBtn"
+                class="btn btn-sw-yellow d-none"
+                data-bs-toggle="modal"
+                data-bs-target="#crudModal"
+              >
+                + Nuevo Registro
+              </button>
+              <button
+                type="button"
+                id="openCartModalBtn"
+                class="btn btn-sw-yellow d-none"
+                data-bs-toggle="modal"
+                data-bs-target="#orderModal"
+              >
+                Mi Selección (<span id="orderCount">0</span>)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Listado de personajes -->
+      <div id="loadingSpinner" class="text-center my-5 d-none">
+        <div class="spinner-border text-warning" role="status">
+          <span class="visually-hidden">Cargando datos de SWAPI...</span>
+        </div>
+        <p class="mt-2 text-muted">Consultando API de Star Wars...</p>
+      </div>
+
+      <div id="charactersGrid" class="row g-3"></div>
+
+      <!-- Sección de Comentarios (Usuario Final publica, Administrador elimina) -->
+      <section class="card shadow-sm mt-5 no-print" aria-labelledby="commentsTitle">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 id="commentsTitle" class="h5 mb-0" style="color: #ffe81f;">Comentarios de la Comunidad</h2>
+            <span class="badge bg-warning text-dark" id="commentsCount">0</span>
+          </div>
+
+          <form id="commentForm" class="mb-4">
+            <label for="commentInput" class="form-label">Escribe un comentario sobre el catálogo</label>
+            <div class="input-group">
+              <input
+                type="text"
+                id="commentInput"
+                class="form-control"
+                placeholder="Comparte tu opinión o reseña..."
+                maxlength="240"
+                required
+              />
+              <button type="submit" class="btn btn-sw-yellow">Publicar</button>
+            </div>
+          </form>
+
+          <div id="commentsList" class="list-group" aria-live="polite"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Modal CRUD (Solo Administrador) -->
+  <div class="modal fade no-print" id="crudModal" tabindex="-1" aria-labelledby="crudModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="crudForm">
+          <div class="modal-header">
+            <h2 class="modal-title h5" id="crudModalLabel" style="color: #ffe81f;">Registro de Personaje</h2>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="editIdInput" />
+            <div class="mb-3">
+              <label for="charNameInput" class="form-label">Nombre *</label>
+              <input type="text" id="charNameInput" class="form-control" required />
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label for="charHeightInput" class="form-label">Altura (cm)</label>
+                <input type="text" id="charHeightInput" class="form-control" value="175" required />
+              </div>
+              <div class="col-6">
+                <label for="charMassInput" class="form-label">Peso (kg)</label>
+                <input type="text" id="charMassInput" class="form-control" value="78" required />
+              </div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label for="charGenderInput" class="form-label">Género</label>
+                <input type="text" id="charGenderInput" class="form-control" value="male" required />
+              </div>
+              <div class="col-6">
+                <label for="charBirthInput" class="form-label">Nacimiento</label>
+                <input type="text" id="charBirthInput" class="form-control" value="19BBY" required />
+              </div>
+            </div>
+            <div class="mb-3">
+              <label for="charImageInput" class="form-label">URL de imagen (opcional)</label>
+              <input type="url" id="charImageInput" class="form-control" placeholder="https://..." />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-sw-yellow">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Selección y Comprobante (Usuario Final) -->
+  <div class="modal fade" id="orderModal" tabindex="-1" aria-labelledby="orderModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="orderModalLabel" style="color: #ffe81f;">Selección y Comprobante de Usuario</h2>
+          <button type="button" class="btn-close btn-close-white no-print" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body" id="orderModalBody"></div>
+        <div class="modal-footer no-print">
+          <button type="button" id="clearOrderBtn" class="btn btn-outline-danger">Vaciar selección</button>
+          <button type="button" id="printInvoiceBtn" class="btn btn-sw-yellow">Generar / Imprimir Comprobante</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../javascript/app.js"></script>
+</body>
+</html>
