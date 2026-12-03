@@ -114,10 +114,17 @@ async function cargarSWAPI(forzar) {
   }
 }
 
+function avatarRespaldo(nombre) {
+  return `https://ui-avatars.com/api/?name=${encodeURIComponent(nombre)}&background=141821&color=ffe81f&size=400`;
+}
+
 function obtenerFoto(p) {
   if (p.fotoUrl) return p.fotoUrl;
   if (FOTOS[p.idNum]) return FOTOS[p.idNum];
-  return `https://ui-avatars.com/api/?name=${encodeURIComponent(p.nombre)}&background=141821&color=ffe81f`;
+  if (p.idNum) {
+    return `https://starwars-visualguide.com/assets/img/characters/${p.idNum}.jpg`;
+  }
+  return avatarRespaldo(p.nombre);
 }
 
 function esFavorito(id) {
@@ -146,6 +153,7 @@ function pintarPersonajes() {
   document.getElementById("charactersGrid").innerHTML = lista.map((p) => {
     const fav = esFavorito(p.id);
     const corazon = fav ? "❤️" : "🤍";
+    const respaldo = avatarRespaldo(p.nombre);
 
     const botones = admin
       ? `<button class="btn btn-sm btn-outline-warning me-1" onclick="editar('${p.id}')">Editar</button>
@@ -158,7 +166,13 @@ function pintarPersonajes() {
     return `
       <div class="col-sm-6 col-lg-4">
         <div class="card card-character h-100">
-          <img src="${obtenerFoto(p)}" alt="${p.nombre}" class="card-img-top" style="height:220px;object-fit:cover">
+          <img
+            src="${obtenerFoto(p)}"
+            alt="${p.nombre}"
+            class="card-img-top"
+            style="height:220px;object-fit:cover"
+            onerror="this.onerror=null; this.src='${respaldo}';"
+          >
           <div class="card-body d-flex flex-column">
             <div class="d-flex justify-content-between align-items-start">
               <h2 class="h5 mb-1" style="color:#ffe81f">${p.nombre}</h2>
@@ -176,9 +190,17 @@ async function verWiki(id) {
   const p = personajes.find((x) => x.id === id);
   if (!p || !modalWiki) return;
 
+  const respaldo = avatarRespaldo(p.nombre);
+
   document.getElementById("wikiModalTitle").textContent = `Archivo Wiki: ${p.nombre}`;
   document.getElementById("wikiModalBody").innerHTML = `
-    <img src="${obtenerFoto(p)}" alt="${p.nombre}" class="img-fluid rounded mb-3" style="max-height:220px;width:100%;object-fit:cover">
+    <img
+      src="${obtenerFoto(p)}"
+      alt="${p.nombre}"
+      class="img-fluid rounded mb-3"
+      style="max-height:220px;width:100%;object-fit:cover"
+      onerror="this.onerror=null; this.src='${respaldo}';"
+    >
     <p><b>Nombre:</b> ${p.nombre} ${esFavorito(p.id) ? "❤️" : ""}</p>
     <p><b>Año de nacimiento:</b> ${p.nacimiento} | <b>Género:</b> ${p.genero}</p>
     <p><b>Estatura:</b> ${p.altura} cm | <b>Masa:</b> ${p.peso} kg</p>
