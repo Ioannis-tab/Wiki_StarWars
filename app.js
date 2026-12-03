@@ -45,8 +45,12 @@ function logout() {
 
 function actualizarVista() {
   const s = verSesion();
-  document.getElementById("loginSection").classList.toggle("d-none", !s);
-  document.getElementById("appSection").classList.toggle("d-none", !s);
+  const loginSec = document.getElementById("loginSection");
+  const appSec = document.getElementById("appSection");
+
+  if (loginSec) loginSec.classList.toggle("d-none", Boolean(s));
+  if (appSec) appSec.classList.toggle("d-none", !s);
+
   document.getElementById("sessionBar").innerHTML = s
     ? `<span>Hola, <b style="color:#ffe81f">${s.usuario}</b></span> <button class="btn btn-outline-warning btn-sm" onclick="logout()">Salir</button>`
     : `<span class="badge bg-secondary">Sin sesión</span>`;
@@ -62,7 +66,6 @@ function actualizarVista() {
 
   pintarComentarios();
 }
-
 async function cargarSWAPI(forzar) {
   if (personajes.length > 0 && !forzar) return pintarPersonajes();
   document.getElementById("loadingSpinner").classList.remove("d-none");
