@@ -97,7 +97,6 @@
 <body>
   <a href="#main-content" class="visually-hidden-focusable btn btn-sw-yellow m-2">Saltar al contenido principal</a>
 
-  <!-- Barra de navegación -->
   <nav class="navbar navbar-expand-lg navbar-dark bg-dark no-print" aria-label="Navegación principal">
     <div class="container">
       <span class="navbar-brand fw-bold">SWAPI Archivo AW26</span>
@@ -106,7 +105,6 @@
   </nav>
 
   <main id="main-content" class="container my-4">
-    <!-- Panel de inicio de sesión (sessionStorage) -->
     <section id="loginSection" class="row justify-content-center" aria-labelledby="loginTitle">
       <div class="col-md-6 col-lg-5">
         <div class="card shadow-sm">
@@ -128,13 +126,14 @@
                   <option value="admin">Administrador</option>
                 </select>
               </div>
+              <!-- Campo de contraseña / token para Administrador -->
               <div class="mb-3 d-none" id="tokenGroup">
-                <label for="adminTokenInput" class="form-label">Token / Contraseña de Administrador</label>
+                <label for="adminTokenInput" class="form-label">Contraseña / Token de Administrador</label>
                 <input
                   type="password"
                   id="adminTokenInput"
                   class="form-control"
-                  placeholder="Ingresa el token de acceso"
+                  placeholder="Ingresa la contraseña (1234567)"
                 />
               </div>
               <button type="submit" class="btn btn-sw-yellow w-100">Entrar al sistema</button>
@@ -144,11 +143,8 @@
       </div>
     </section>
 
-    <!-- Aplicación principal -->
     <section id="appSection" class="d-none" aria-label="Gestión y consulta de personajes">
-      <div id="alertContainer" class="no-print" role="status" aria-live="polite"></div>
 
-      <!-- Controles de búsqueda y acciones de rol -->
       <div class="card shadow-sm mb-4 no-print">
         <div class="card-body">
           <div class="row g-3 align-items-end">
@@ -198,7 +194,6 @@
         </div>
       </div>
 
-      <!-- Listado de personajes -->
       <div id="loadingSpinner" class="text-center my-5 d-none">
         <div class="spinner-border text-warning" role="status">
           <span class="visually-hidden">Cargando datos de SWAPI...</span>
@@ -208,7 +203,6 @@
 
       <div id="charactersGrid" class="row g-3"></div>
 
-      <!-- Sección de Comentarios (Usuario Final publica, Administrador elimina) -->
       <section class="card shadow-sm mt-5 no-print" aria-labelledby="commentsTitle">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center mb-3">
@@ -286,7 +280,6 @@
     </div>
   </div>
 
-  <!-- Modal Selección y Comprobante (Usuario Final) -->
   <div class="modal fade" id="orderModal" tabindex="-1" aria-labelledby="orderModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
       <div class="modal-content">
